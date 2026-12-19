@@ -409,9 +409,9 @@ const slug=s=>norm(s).replace(/ /g,'-');
 const BASE=RAW.split('\n').map(l=>{const[n,c,a]=l.split('|');return{id:slug(n),name:n,cat:c,aka:a?a.split(','):[]}});
 
 /* ---------- State ---------- */
-const HIST=[["2024-07-22",19],["2024-07-29",14],["2024-08-05",25],["2024-08-12",24],["2024-08-19",24],["2024-08-26",45],["2024-09-02",25],["2024-09-09",28],["2024-09-16",30],["2024-09-23",21],["2024-09-30",22],["2024-10-07",22],["2024-10-14",30],["2024-10-21",32],["2024-10-28",33],["2024-11-04",37],["2024-11-11",36],["2024-11-18",37],["2024-11-25",37],["2024-12-02",28],["2024-12-09",26],["2024-12-16",31],["2024-12-23",35],["2024-12-30",34],["2025-01-06",32],["2025-01-13",39],["2025-01-20",37],["2025-01-27",41],["2025-02-03",39],["2025-02-10",29],["2025-02-17",38],["2025-02-24",41],["2025-03-03",27],["2025-03-10",31],["2025-03-17",32],["2025-03-24",37],["2025-03-31",36],["2025-04-07",31],["2025-04-14",30],["2025-04-21",41],["2025-04-28",32],["2025-05-05",34],["2025-05-12",31],["2025-05-19",30],["2025-05-26",27],["2025-06-02",42],["2025-06-09",33],["2025-06-16",31],["2025-06-23",31],["2025-06-30",36],["2025-07-07",33],["2025-07-14",28],["2025-07-21",35],["2025-07-28",35],["2025-08-04",30],["2025-08-11",31],["2025-08-18",37],["2025-08-25",24],["2025-09-01",32],["2025-09-08",33],["2025-09-15",27],["2025-09-22",30],["2025-09-29",29],["2025-10-06",35],["2025-10-13",30],["2025-10-20",34],["2025-10-27",30],["2025-11-03",30],["2025-11-10",32],["2025-11-17",31],["2025-11-24",39],["2025-12-01",26],["2025-12-08",34],["2025-12-15",22],["2025-12-22",34],["2025-12-29",28],["2026-01-05",31],["2026-01-12",33],["2026-01-19",36],["2026-01-26",34],["2026-02-02",33],["2026-02-09",32],["2026-02-16",26],["2026-02-23",31],["2026-03-02",30],["2026-03-09",32],["2026-03-16",35],["2026-03-23",36],["2026-03-30",27],["2026-04-06",38],["2026-04-13",30],["2026-04-20",31],["2026-04-27",30],["2026-05-04",35],["2026-05-11",36],["2026-05-18",30],["2026-05-25",45],["2026-06-01",33],["2026-06-08",31],["2026-06-15",33],["2026-06-22",35],["2026-06-29",30],["2026-07-06",30],["2026-07-13",28],["2026-07-20",34],["2026-07-27",24],["2026-08-03",35],["2026-08-10",33],["2026-08-17",32],["2026-08-24",30],["2026-08-31",33],["2026-09-07",20],["2026-09-14",38],["2026-09-21",29],["2026-09-28",30],["2026-10-05",28],["2026-10-12",30],["2026-10-19",33],["2026-10-26",30],["2026-11-02",30],["2026-11-09",30],["2026-11-16",34],["2026-11-23",33],["2026-11-30",31],["2026-12-07",31]];
+const HIST=[];
 let HISTMAP={};
-const S={target:30,quarter:false,custom:[],weeks:{}};
+const S={target:30,quarter:false,custom:[],weeks:{},hist:[]};
 let db=null,uid=null,wk=null,day=0,showAll=false,lastUndo=null;
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -480,7 +480,7 @@ function render(){
  $('target').value=S.target;$('quarter').checked=S.quarter;
 }
 function weekTotals(){
- const m={...HISTMAP};for(const w in S.weeks)if(W(w).items.length)m[w]=score(w);
+ const m=Object.fromEntries(Array.isArray(S.hist)?S.hist:[]);for(const w in S.weeks)if(W(w).items.length)m[w]=score(w);
  const tw=thisWeek();if(!(tw in m))m[tw]=score(tw);
  return Object.entries(m).sort((a,b)=>a[0]<b[0]?1:-1);
 }
@@ -579,11 +579,11 @@ $('next').addEventListener('click',()=>{wk=addDays(wk,7);day=wk===thisWeek()?tod
 $('more').addEventListener('click',()=>{showAll=!showAll;renderHist()});
 $('target').addEventListener('change',e=>{const v=Math.max(1,Math.min(99,+e.target.value||30));S.target=v;saveSettings()});
 $('quarter').addEventListener('change',e=>{S.quarter=e.target.checked;saveSettings()});
-document.querySelectorAll('details')[3].addEventListener('toggle',e=>{if(e.target.open)$('backup').value=JSON.stringify({target:S.target,quarter:S.quarter,custom:S.custom,weeks:S.weeks})});
+document.querySelectorAll('details')[3].addEventListener('toggle',e=>{if(e.target.open)$('backup').value=dump()});
 $('copyB').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('backup').value);toast('Backup copied')}catch(e){$('backup').select();toast('Select all and copy')}});
-$('restoreB').addEventListener('click',()=>{try{const d=JSON.parse($('backup').value);if(!d||typeof d.weeks!=='object')throw 0;S.target=d.target||30;S.quarter=!!d.quarter;S.custom=d.custom||[];buildIndex();for(const w in d.weeks)saveWeek(w,{items:d.weeks[w].items||[]});saveSettings();renderBrowse();toast('Backup restored')}catch(e){toast('That doesn\'t look like a backup')}});
+$('restoreB').addEventListener('click',()=>{try{const d=JSON.parse($('backup').value);if(!d||typeof d.weeks!=='object')throw 0;S.target=d.target||30;S.quarter=!!d.quarter;S.custom=d.custom||[];if(Array.isArray(d.hist))S.hist=d.hist;buildIndex();for(const w in d.weeks)saveWeek(w,{items:d.weeks[w].items||[]});saveSettings();renderBrowse();toast('Backup restored')}catch(e){toast('That doesn\'t look like a backup')}});
 
-const dump=()=>JSON.stringify({target:S.target,quarter:S.quarter,custom:S.custom,weeks:S.weeks});
+const dump=()=>JSON.stringify({target:S.target,quarter:S.quarter,custom:S.custom,weeks:S.weeks,hist:S.hist});
 $('dlB').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download='plant-points-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove()});
 $('fileB').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('backup').value=await f.text();$('restoreB').click();e.target.value=''});
 /* ---------- Start ---------- */
