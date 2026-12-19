@@ -1,9 +1,8 @@
 Plant Points app — build notes
 
-App: https://claude.ai/artifact/NfPhh8MYhvQYrNW7mUimU3 (Claude artifact, private to owner)
 
 How it works
-Week runs Monday–Sunday (matches the original spreadsheet, which started w/c 22 Jul 2024).
+Week runs Monday–Sunday
 Each plant counts once per week however many days it's logged. Target defaults to 30 (editable in Settings).
 Built-in plant list (~230 plants) across vegetables, fruit, pulses & legumes, nuts, seeds, whole grains, herbs & spices, and "other" (coffee, tea, cacao, olive oil). Each plant has alternative names that count as the same plant, e.g. haricot = navy bean, courgette = zucchini, chickpea = garbanzo/hummus, soya = edamame/tofu.
 Name matching ignores capitals, plurals and accents. Typos get "Did you mean…?" suggestions (edit-distance matching) instead of being logged as a new plant.
