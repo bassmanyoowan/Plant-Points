@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plant Points</title>
+<meta name="theme-color" content="#123a22">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f8f3,#0c1710);--card:light-dark(#fff,#15251a);--ink:light-dark(#14221a,#e8f1ea);--mute:light-dark(#5b6b60,#9db3a4);--line:light-dark(#dfe7dc,#24382a);--deep:#123a22;--leaf:#79c76b;--tom:#ff5b39;--chip:light-dark(#eef4ea,#1c3123)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.05;margin:0;font-weight:800}h2{font-size:20px;margin-bottom:10px}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--tom);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+section{padding:22px 0;border-bottom:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--deep);color:#eaf6e6;padding:max(14px,env(safe-area-inset-top)) 0 22px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{font-size:22px}
+.nav{display:flex;align-items:center;gap:4px}
+.nav button{background:#ffffff1a;border:0;border-radius:12px;width:44px;height:44px;font-size:22px;color:#eaf6e6}
+.nav button:disabled{opacity:.3}
+#wkLabel{font-weight:600;font-size:15px;text-align:center;min-width:8.5em}
+.hero{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:18px;align-items:center;margin-top:14px}
+.ring{position:relative;aspect-ratio:1}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:13}
+.ring .bgc{stroke:#ffffff22}.ring .fg{stroke:var(--leaf);stroke-linecap:round;transition:stroke-dashoffset .6s}
+.ring.done .fg{stroke:#ffd23f}
+.ringtxt{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+#count{font-size:56px;font-weight:800;line-height:1}
+#ofTarget{font-size:14px;opacity:.8}
+.cats{display:grid;gap:6px;font-size:13px}
+.cat{display:grid;grid-template-columns:6.2em minmax(0,1fr) 1.8em;gap:8px;align-items:center}
+.cat .bar{height:9px;background:#ffffff1a;border-radius:5px;overflow:hidden}
+.cat .bar i{display:block;height:100%;border-radius:5px}
+.cat b{text-align:right}
+#msg{margin:14px 0 0;font-size:15px;opacity:.9}
+@media(max-width:420px){.hero{grid-template-columns:minmax(0,1fr)}.ring{max-width:200px;margin:auto}}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <h1>Plant Points</h1>
+   <div class="nav"><button id="prev" aria-label="Previous week">‹</button><span id="wkLabel">This week</span><button id="next" aria-label="Next week">›</button></div>
+  </div>
+  <div class="hero">
+   <div class="ring" id="ring"><svg viewBox="0 0 120 120"><circle class="bgc" cx="60" cy="60" r="52"/><circle class="fg" id="arc" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
+    <div class="ringtxt"><span id="count">0</span><span id="ofTarget">of 30 plants</span></div></div>
+   <div class="cats" id="cats"></div>
+  </div>
+  <p id="msg"></p>
+ </div>
+</header>
+
+<style>
+.add{position:relative}
+.field{display:flex;gap:8px}
+#q{flex:1;height:52px;border:2px solid var(--line);border-radius:14px;padding:0 14px;background:var(--card);font-size:17px}
+#q:focus{border-color:var(--leaf);outline:none}
+.btn{height:52px;padding:0 18px;border:0;border-radius:14px;background:var(--tom);color:#fff;font-weight:800}
+.btn.alt{background:var(--chip);color:var(--ink)}
+#sug{position:absolute;left:0;right:0;top:56px;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px #0003;overflow:hidden;display:none}
+#sug button{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:10px 14px;border:0;background:none;text-align:left;border-bottom:1px solid var(--line)}
+#sug button:last-child{border-bottom:0}
+#sug button.on,#sug button:hover{background:var(--chip)}
+#sug small{color:var(--mute);font-size:13px;text-align:right}
+#sug .have{color:var(--leaf);font-weight:600}
+.days{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.days button{flex:1;min-width:40px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.days button[aria-pressed=true]{border-color:var(--deep);background:var(--deep);color:#fff}
+:root[data-theme=dark] .days button[aria-pressed=true]{border-color:var(--leaf);background:var(--leaf);color:#0c1710}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .days button[aria-pressed=true]{border-color:var(--leaf);background:var(--leaf);color:#0c1710}}
+#ask{display:none;margin-top:12px;padding:14px;border-radius:14px;background:var(--chip)}
+#ask p{margin:0 0 10px}
+#ask .row{display:flex;gap:8px;flex-wrap:wrap}
+#ask select{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 10px}
+#ask .btn{height:44px;font-size:15px}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--deep);color:#fff;padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:20;box-shadow:0 8px 24px #0004}
+.toast button{background:none;border:0;color:var(--leaf);font-weight:800;min-height:36px}
+</style>
+<main class="wrap">
+<section class="add">
+ <h2>Add a plant</h2>
+ <form class="field" id="form" autocomplete="off">
+  <input id="q" placeholder="Start typing, e.g. broc…" aria-label="Plant name" autocapitalize="none" autocorrect="off" spellcheck="false">
+  <button class="btn" type="submit">Add</button>
+ </form>
+ <div id="sug" role="listbox"></div>
+ <div class="days" id="days" aria-label="Day eaten"></div>
+ <div id="ask"></div>
+</section>
+
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:15px}
+.chip .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.chip small{color:var(--mute);font-size:12px}
+.chip.again{border-style:dashed}
+.grp{margin-bottom:14px}
+.grp h3{font-size:14px;font-weight:600;color:var(--mute);margin:0 0 6px}
+.empty{color:var(--mute);margin:0}
+</style>
+<section id="againSec">
+ <h2>Eat again?</h2>
+ <p class="empty" style="margin-bottom:10px;font-size:14px">Plants from recent weeks you haven't had yet this week. Tap to add.</p>
+ <div class="chips" id="again"></div>
+</section>
+
+<section>
+ <h2 id="listTitle">This week's plants</h2>
+ <div id="list"></div>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat b{display:block;font-size:28px;font-weight:800;line-height:1.1}
+.stat span{font-size:13px;color:var(--mute)}
+.hist{display:grid;gap:4px}
+.hrow{display:grid;grid-template-columns:5.6em minmax(0,1fr) 2em;gap:8px;align-items:center;font-size:13px;background:none;border:0;padding:2px 0;text-align:left;min-height:26px}
+.hrow .b{height:14px;border-radius:4px;background:var(--line);position:relative}
+.hrow .b i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--leaf)}
+.hrow.miss .b i{background:light-dark(#b9cdb3,#3c5a43)}
+.hrow .t{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--tom)}
+.hrow b{text-align:right}
+#more{margin-top:10px}
+</style>
+<section>
+ <h2>History</h2>
+ <div class="stats" id="stats"></div>
+ <div class="hist" id="hist"></div>
+ <button class="btn alt" id="more" type="button">Show all weeks</button>
+</section>
+
+<style>
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin-bottom:10px}
+summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.set input[type=number]{width:5em;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px}
+.set input[type=checkbox]{width:24px;height:24px;accent-color:var(--deep)}
+.mine{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.mine button{background:none;border:0;color:var(--tom);min-height:40px}
+textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:8px;font:13px/1.4 ui-monospace,monospace}
+#sync{font-size:13px;color:var(--mute);padding:16px 0 40px}
+</style>
+<section>
+ <details>
+  <summary>Settings</summary>
+  <div class="set"><label for="target">Weekly target</label><input id="target" type="number" min="1" max="99" inputmode="numeric"></div>
+  <div class="set"><label for="quarter">Count herbs &amp; spices as ¼ point each</label><input id="quarter" type="checkbox"></div>
+ </details>
+ <details>
+  <summary>My added plants</summary>
+  <div id="mine"></div>
+ </details>
+ <details>
+  <summary>Browse the plant list</summary>
+  <p class="empty" style="font-size:14px">Names in grey after a plant are other names that count as the same plant.</p>
+  <div id="browse"></div>
+ </details>
+ <details>
+  <summary>Back up my data</summary>
+  <p class="empty" style="font-size:14px">Your plants are stored on this phone only. Download a backup file regularly, or copy the text. To move from the Claude version, copy its backup text, paste it here and press Restore.</p>
+  <textarea id="backup" aria-label="Backup text"></textarea>
+  <div style="display:flex;gap:8px;margin:8px 0 12px"><button class="btn alt" id="copyB" type="button">Copy</button><button class="btn alt" id="restoreB" type="button">Restore</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><button class="btn alt" id="dlB" type="button">Download backup file</button><label class="btn alt" style="display:inline-flex;align-items:center;cursor:pointer">Open backup file<input id="fileB" type="file" accept=".json,application/json" hidden></label></div>
+ </details>
+ <div id="sync">Loading your saved plants…</div>
+</section>
+</main>
+<div class="toast" id="toast"><span id="toastTxt"></span><button id="undo" type="button">Undo</button></div>
+
+<script>
+{
+/* ---------- Plant database: Name|category|other names that are the same plant ---------- */
+const CATS={v:['Vegetables','#3f9d4a'],f:['Fruit','#ff5b39'],l:['Pulses & legumes','#c08a2e'],n:['Nuts','#8a5a3c'],s:['Seeds','#d9b44a'],g:['Whole grains','#e0a96d'],h:['Herbs & spices','#2fa39a']};
+const RAW=`Artichoke|v|globe artichoke
+Jerusalem artichoke|v|sunchoke
+Asparagus|v|
+Aubergine|v|eggplant,brinjal
+Avocado|f|
+Beetroot|v|beet,beets
+Bok choy|v|pak choi,pak choy,bok choi
+Broccoli|v|calabrese
+Tenderstem broccoli|v|broccolini,tenderstem
+Purple sprouting broccoli|v|psb
+Brussels sprout|v|sprouts,brussel sprout
+Butternut squash|v|butternut
+Squash|v|acorn squash,winter squash
+Pumpkin|v|
+Cabbage|v|white cabbage,green cabbage,savoy cabbage
+Red cabbage|v|
+Carrot|v|carrots
+Cauliflower|v|
+Celeriac|v|
+Celery|v|
+Chard|v|swiss chard,rainbow chard
+Chicory|v|endive,witlof
+Chilli|v|chili,chile,chilli pepper,jalapeno,red chilli,green chilli
+Courgette|v|zucchini
+Cucumber|v|
+Fennel|v|fennel bulb,florence fennel
+Garlic|v|
+Green bean|v|french bean,fine bean,string bean,runner bean
+Kale|v|cavolo nero,curly kale,lacinato kale
+Kohlrabi|v|
+Leek|v|
+Lettuce|v|iceberg,romaine,cos,little gem,butterhead
+Mixed salad leaves|v|salad leaves,mesclun
+Rocket|v|arugula
+Watercress|v|cress
+Spinach|v|baby spinach
+Mangetout|v|snow pea,snow peas
+Sugar snap pea|v|sugar snap,snap pea
+Mushroom|v|button mushroom,chestnut mushroom,white mushroom,portobello,cremini
+Shiitake mushroom|v|shiitake
+Oyster mushroom|v|
+Enoki mushroom|v|enoki
+Okra|v|ladies fingers,bhindi
+Olive|f|olives,green olive,black olive,kalamata
+Onion|v|white onion,brown onion,yellow onion
+Red onion|v|
+Spring onion|v|scallion,green onion,salad onion
+Shallot|v|eschalot
+Parsnip|v|
+Pepper|v|bell pepper,capsicum,red pepper,green pepper,yellow pepper,sweet pepper,romano pepper
+Potato|v|potatoes,new potato,jersey royal
+Sweet potato|v|kumara,yam
+Radish|v|radishes
+Daikon|v|mooli,white radish
+Samphire|v|
+Seaweed|v|nori,kelp,wakame,kombu
+Swede|v|rutabaga,neep,neeps
+Turnip|v|
+Sweetcorn|v|corn,corn on the cob,maize
+Baby corn|v|
+Tomato|v|tomatoes,cherry tomato,plum tomato,passata,tinned tomato,chopped tomatoes
+Sundried tomato|v|sun dried tomato
+Water chestnut|v|
+Bamboo shoot|v|bamboo shoots
+Beansprout|v|beansprouts,bean sprouts,mung bean sprouts
+Alfalfa sprouts|v|alfalfa
+Pea shoots|v|
+Cassava|v|yuca,manioc
+Plantain|f|
+Horseradish|h|
+Apple|f|apples,green apple,red apple
+Apricot|f|apricots,dried apricot
+Banana|f|bananas
+Blackberry|f|blackberries,bramble
+Blackcurrant|f|blackcurrants
+Redcurrant|f|redcurrants
+Blueberry|f|blueberries
+Cherry|f|cherries
+Clementine|f|satsuma,mandarin,tangerine,easy peeler
+Coconut|f|coconut milk,desiccated coconut
+Cranberry|f|cranberries,dried cranberry
+Date|f|dates,medjool
+Dragon fruit|f|pitaya
+Fig|f|figs,dried fig
+Gooseberry|f|gooseberries
+Grape|f|grapes
+Raisin|f|raisins,sultana,sultanas,currants
+Grapefruit|f|
+Guava|f|
+Kiwi|f|kiwi fruit,kiwifruit
+Lemon|f|lemon juice,lemon zest
+Lime|f|lime juice
+Lychee|f|lychees,litchi
+Mango|f|mangoes
+Melon|f|cantaloupe,honeydew,galia
+Watermelon|f|
+Nectarine|f|
+Peach|f|peaches
+Orange|f|oranges,blood orange
+Papaya|f|pawpaw
+Passion fruit|f|passionfruit
+Pear|f|pears
+Persimmon|f|sharon fruit,kaki
+Pineapple|f|
+Plum|f|plums
+Prune|f|prunes
+Pomegranate|f|pomegranate seeds
+Quince|f|
+Raspberry|f|raspberries
+Rhubarb|v|
+Strawberry|f|strawberries
+Acai|f|acai berry
+Goji berry|f|goji,wolfberry
+Elderberry|f|elderberries
+Kumquat|f|
+Starfruit|f|carambola
+Jackfruit|f|
+Black bean|l|black beans,black turtle bean
+Black-eyed bean|l|black eyed pea,black-eyed pea,cowpea
+Borlotti bean|l|borlotti,cranberry bean
+Broad bean|l|fava bean,fava,broad beans
+Butter bean|l|lima bean,butterbeans
+Cannellini bean|l|cannellini,white kidney bean
+Chickpea|l|chick pea,chick peas,garbanzo,garbanzo bean,hummus,houmous,gram flour,besan
+Edamame|l|soya bean,soybean,soy bean,tofu,tempeh,soy milk,soya milk,miso,edamame bean
+Haricot bean|l|navy bean,baked beans,white pea bean,boston bean
+Kidney bean|l|red kidney bean,kidney beans
+Pinto bean|l|pinto beans
+Aduki bean|l|adzuki,azuki,red bean
+Mung bean|l|moong,mung dal,moong dal
+Green lentil|l|green lentils,puy lentil,puy lentils,brown lentil,lentils,lentil
+Red lentil|l|red lentils,masoor dal,red split lentil
+Yellow split pea|l|chana dal,split pea,split peas,toor dal,yellow lentil
+Pea|l|peas,garden peas,petit pois,frozen peas,marrowfat peas
+Peanut|n|peanuts,peanut butter,groundnut
+Lupin bean|l|lupini,lupin
+Almond|n|almonds,almond butter,almond milk,ground almonds
+Brazil nut|n|brazil nuts
+Cashew|n|cashews,cashew nut,cashew butter
+Chestnut|n|chestnuts
+Hazelnut|n|hazelnuts,filbert,cobnut
+Macadamia|n|macadamia nut
+Pecan|n|pecans
+Pine nut|n|pine nuts,pignoli
+Pistachio|n|pistachios
+Walnut|n|walnuts
+Tiger nut|n|tigernut
+Chia seed|s|chia,chia seeds
+Flaxseed|s|linseed,flax,flax seed,linseeds,golden linseed
+Hemp seed|s|hemp seeds,hemp hearts
+Poppy seed|s|poppy seeds
+Pumpkin seed|s|pepitas,pumpkin seeds
+Sesame seed|s|sesame,sesame seeds,tahini
+Sunflower seed|s|sunflower seeds
+Barley|g|pearl barley,pot barley
+Brown rice|g|wholegrain rice
+Red rice|g|camargue rice
+Wild rice|g|
+Black rice|g|forbidden rice
+Buckwheat|g|kasha,soba
+Bulgur wheat|g|bulgur,bulghur,cracked wheat
+Freekeh|g|
+Farro|g|emmer
+Spelt|g|spelt flour
+Millet|g|
+Oats|g|oat,porridge,porridge oats,oatmeal,rolled oats,oat milk,oatcakes,granola
+Quinoa|g|red quinoa,black quinoa
+Rye|g|rye bread,pumpernickel,ryvita,crispbread
+Sorghum|g|
+Teff|g|
+Amaranth|g|
+Wholewheat|g|whole wheat,wholemeal,wholemeal bread,wholewheat pasta,wholemeal flour,wholemeal pasta,shredded wheat,weetabix
+Corn (popcorn)|g|popcorn,polenta,cornmeal
+Basil|h|
+Bay leaf|h|bay leaves,bay
+Black pepper|h|peppercorn,peppercorns,pepper (black)
+Cardamom|h|cardamon
+Cayenne|h|cayenne pepper
+Chives|h|chive
+Cinnamon|h|
+Cloves|h|clove
+Coriander|h|cilantro,coriander leaf,coriander seed,ground coriander
+Cumin|h|cumin seed,jeera
+Curry leaf|h|curry leaves
+Dill|h|
+Fenugreek|h|methi
+Ginger|h|root ginger,ground ginger
+Lemongrass|h|lemon grass
+Marjoram|h|
+Mint|h|peppermint,spearmint
+Mustard seed|h|mustard,mustard seeds
+Nigella seed|h|nigella,black onion seed,kalonji
+Nutmeg|h|mace
+Oregano|h|
+Paprika|h|smoked paprika
+Parsley|h|flat leaf parsley,curly parsley
+Rosemary|h|
+Saffron|h|
+Sage|h|
+Star anise|h|
+Sumac|h|
+Tarragon|h|
+Thyme|h|
+Turmeric|h|haldi
+Vanilla|h|vanilla pod,vanilla extract
+Fennel seed|h|fennel seeds
+Caraway|h|caraway seed
+Allspice|h|pimento
+Chilli flakes|h|chili flakes,red pepper flakes
+Za'atar|h|zaatar
+Cacao|o|cocoa,dark chocolate,cacao nibs
+Coffee|o|coffee beans,espresso
+Tea|o|green tea,black tea
+Extra virgin olive oil|o|olive oil,evoo`;
+CATS.o=['Other (coffee, tea, cacao…)','#7d6ac8'];
+
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9' ]+/g,' ').replace(/'/g,'').replace(/\s+/g,' ').trim().split(' ').map(w=>w.length>3&&/ies$/.test(w)?w.slice(0,-3)+'y':w.length>4&&/(oes|ches|shes|xes|sses)$/.test(w)?w.slice(0,-2):w.length>3&&/[^s]s$/.test(w)?w.slice(0,-1):w).join(' ');
+const slug=s=>norm(s).replace(/ /g,'-');
+const BASE=RAW.split('\n').map(l=>{const[n,c,a]=l.split('|');return{id:slug(n),name:n,cat:c,aka:a?a.split(','):[]}});
+
+/* ---------- State ---------- */
+const HIST=[["2024-07-22",19],["2024-07-29",14],["2024-08-05",25],["2024-08-12",24],["2024-08-19",24],["2024-08-26",45],["2024-09-02",25],["2024-09-09",28],["2024-09-16",30],["2024-09-23",21],["2024-09-30",22],["2024-10-07",22],["2024-10-14",30],["2024-10-21",32],["2024-10-28",33],["2024-11-04",37],["2024-11-11",36],["2024-11-18",37],["2024-11-25",37],["2024-12-02",28],["2024-12-09",26],["2024-12-16",31],["2024-12-23",35],["2024-12-30",34],["2025-01-06",32],["2025-01-13",39],["2025-01-20",37],["2025-01-27",41],["2025-02-03",39],["2025-02-10",29],["2025-02-17",38],["2025-02-24",41],["2025-03-03",27],["2025-03-10",31],["2025-03-17",32],["2025-03-24",37],["2025-03-31",36],["2025-04-07",31],["2025-04-14",30],["2025-04-21",41],["2025-04-28",32],["2025-05-05",34],["2025-05-12",31],["2025-05-19",30],["2025-05-26",27],["2025-06-02",42],["2025-06-09",33],["2025-06-16",31],["2025-06-23",31],["2025-06-30",36],["2025-07-07",33],["2025-07-14",28],["2025-07-21",35],["2025-07-28",35],["2025-08-04",30],["2025-08-11",31],["2025-08-18",37],["2025-08-25",24],["2025-09-01",32],["2025-09-08",33],["2025-09-15",27],["2025-09-22",30],["2025-09-29",29],["2025-10-06",35],["2025-10-13",30],["2025-10-20",34],["2025-10-27",30],["2025-11-03",30],["2025-11-10",32],["2025-11-17",31],["2025-11-24",39],["2025-12-01",26],["2025-12-08",34],["2025-12-15",22],["2025-12-22",34],["2025-12-29",28],["2026-01-05",31],["2026-01-12",33],["2026-01-19",36],["2026-01-26",34],["2026-02-02",33],["2026-02-09",32],["2026-02-16",26],["2026-02-23",31],["2026-03-02",30],["2026-03-09",32],["2026-03-16",35],["2026-03-23",36],["2026-03-30",27],["2026-04-06",38],["2026-04-13",30],["2026-04-20",31],["2026-04-27",30],["2026-05-04",35],["2026-05-11",36],["2026-05-18",30],["2026-05-25",45],["2026-06-01",33],["2026-06-08",31],["2026-06-15",33],["2026-06-22",35],["2026-06-29",30],["2026-07-06",30],["2026-07-13",28],["2026-07-20",34],["2026-07-27",24],["2026-08-03",35],["2026-08-10",33],["2026-08-17",32],["2026-08-24",30],["2026-08-31",33],["2026-09-07",20],["2026-09-14",38],["2026-09-21",29],["2026-09-28",30],["2026-10-05",28],["2026-10-12",30],["2026-10-19",33],["2026-10-26",30],["2026-11-02",30],["2026-11-09",30],["2026-11-16",34],["2026-11-23",33],["2026-11-30",31],["2026-12-07",31]];
+let HISTMAP={};
+const S={target:30,quarter:false,custom:[],weeks:{}};
+let db=null,uid=null,wk=null,day=0,showAll=false,lastUndo=null;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const thisWeek=()=>iso(monday(new Date()));
+const todayIdx=()=>(new Date().getDay()+6)%7;
+const fmt=s=>parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+/* ---------- Plant index ---------- */
+let ALL=[],BYID={},KEYS=[];
+function buildIndex(){
+ ALL=BASE.concat(S.custom.map(c=>({id:c.id,name:c.name,cat:c.cat,aka:c.aka||[],mine:true})));
+ BYID={};KEYS=[];
+ for(const p of ALL){BYID[p.id]=p;for(const k of [p.name,...p.aka])KEYS.push({k:norm(k),p,alt:k===p.name?null:k})}
+}
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let prev=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}return prev[n]}
+function search(q){
+ const nq=norm(q);if(!nq)return[];
+ const best={};
+ for(const e of KEYS){
+  let s=null;
+  if(e.k===nq)s=0;else if(e.k.startsWith(nq))s=1+(e.k.length-nq.length)/50;
+  else if(e.k.split(' ').some(w=>w.startsWith(nq)))s=2;
+  else if(nq.length>=3&&e.k.includes(nq))s=3;
+  else if(nq.length>=3){const d=Math.min(lev(nq,e.k),lev(nq,e.k.slice(0,nq.length+1)));const lim=nq.length<=4?1:nq.length<=7?2:3;if(d<=lim)s=4+d}
+  if(s!==null&&(!best[e.p.id]||s<best[e.p.id].s))best[e.p.id]={s,p:e.p,alt:e.alt};
+ }
+ return Object.values(best).sort((a,b)=>a.s-b.s||a.p.name.length-b.p.name.length).slice(0,7);
+}
+
+/* ---------- Week data ---------- */
+const W=w=>S.weeks[w]||{items:[]};
+function uniq(w){const m=new Map();for(const it of W(w).items){if(!m.has(it.p))m.set(it.p,[]);m.get(it.p).push(it.d)}return m}
+function score(w){let t=0;for(const id of uniq(w).keys()){const p=BYID[id];t+=(S.quarter&&p&&p.cat==='h')?.25:1}return t}
+const show=n=>Number.isInteger(n)?String(n):n.toFixed(2).replace(/0$/,'');
+
+/* ---------- Rendering ---------- */
+function render(){
+ const tw=thisWeek(),isNow=wk===tw;
+ $('wkLabel').textContent=isNow?'This week':'w/c '+fmt(wk);
+ $('next').disabled=wk>=tw;
+ const n=score(wk),T=S.target||30,pct=Math.min(1,n/T);
+ $('count').textContent=show(n);$('ofTarget').textContent='of '+T+' plants';
+ $('arc').style.strokeDashoffset=326.7*(1-pct);
+ $('ring').classList.toggle('done',n>=T);
+ const left=T-n,dl=isNow?7-todayIdx():0;
+ $('msg').textContent=n>=T?'Target reached — '+show(n)+' different plants. Lovely variety!':isNow?show(left)+' to go, with '+dl+(dl===1?' day':' days')+' left this week.':n?'Finished on '+show(n)+'.':'Nothing logged for this week yet.';
+ const u=uniq(wk),cc={};for(const id of u.keys()){const c=BYID[id]?.cat||'o';cc[c]=(cc[c]||0)+1}
+ const mx=Math.max(4,...Object.values(cc));
+ $('cats').innerHTML=Object.keys(CATS).filter(c=>c!=='o'||cc.o).map(c=>`<div class="cat"><span>${CATS[c][0].replace(' & legumes','').replace(' & spices','').replace('Other (coffee, tea, cacao…)','Other')}</span><span class="bar"><i style="width:${(cc[c]||0)/mx*100}%;background:${CATS[c][1]}"></i></span><b>${cc[c]||0}</b></div>`).join('');
+ $('days').innerHTML=DAYS.map((d,i)=>`<button type="button" aria-pressed="${i===day}" data-d="${i}" ${isNow&&i>todayIdx()?'disabled style="opacity:.35"':''}>${d}</button>`).join('');
+ $('listTitle').textContent=isNow?"This week's plants":'Plants, week of '+fmt(wk);
+ const groups={};for(const[id,ds]of u){const p=BYID[id]||{name:id,cat:'o'};(groups[p.cat]=groups[p.cat]||[]).push([p,ds])}
+ $('list').innerHTML=u.size?Object.keys(CATS).filter(c=>groups[c]).map(c=>`<div class="grp"><h3>${CATS[c][0]} · ${groups[c].length}</h3><div class="chips">${groups[c].sort((a,b)=>a[0].name.localeCompare(b[0].name)).map(([p,ds])=>`<button class="chip" type="button" data-rm="${esc(p.id)}" aria-label="Remove ${esc(p.name)}"><span class="dot" style="background:${CATS[c][1]}"></span>${esc(p.name)} <small>${[...new Set(ds)].sort().map(d=>DAYS[d][0]+(d===5||d===6?DAYS[d][1]:'')).join(' ')}</small> ✕</button>`).join('')}</div></div>`).join(''):'<p class="empty">No plants logged yet. Add your first above.</p>';
+ // eat again
+ const freq={};let w=wk;for(let i=0;i<6;i++){w=addDays(w,-7);for(const id of uniq(w).keys())freq[id]=(freq[id]||0)+1}
+ const ag=Object.keys(freq).filter(id=>!u.has(id)&&BYID[id]).sort((a,b)=>freq[b]-freq[a]||BYID[a].name.localeCompare(BYID[b].name)).slice(0,18);
+ $('againSec').style.display=ag.length?'':'none';
+ $('again').innerHTML=ag.map(id=>`<button class="chip again" type="button" data-add="${esc(id)}"><span class="dot" style="background:${CATS[BYID[id].cat][1]}"></span>${esc(BYID[id].name)}</button>`).join('');
+ renderHist();renderMine();
+ $('target').value=S.target;$('quarter').checked=S.quarter;
+}
+function weekTotals(){
+ const m={...HISTMAP};for(const w in S.weeks)if(W(w).items.length)m[w]=score(w);
+ const tw=thisWeek();if(!(tw in m))m[tw]=score(tw);
+ return Object.entries(m).sort((a,b)=>a[0]<b[0]?1:-1);
+}
+function renderHist(){
+ const all=weekTotals(),T=S.target||30,tw=thisWeek(),done=all.filter(x=>x[0]!==tw);
+ const hit=done.filter(x=>x[1]>=T).length,avg=done.length?done.reduce((a,x)=>a+x[1],0)/done.length:0;
+ let streak=0;for(const x of done){if(x[1]>=T)streak++;else break}
+ $('stats').innerHTML=[[Math.round(avg),'average a week'],[hit+'/'+done.length,'weeks on target'],[streak,'week streak']].map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
+ const rows=showAll?all:all.slice(0,12),mx=Math.max(T,...all.map(x=>x[1]))*1.05;
+ $('hist').innerHTML=rows.map(([w,n])=>`<button class="hrow ${n<T?'miss':''}" type="button" data-wk="${w}"><span>${w===tw?'This week':fmt(w)+' '+w.slice(2,4)}</span><span class="b"><i style="width:${n/mx*100}%"></i><span class="t" style="left:${T/mx*100}%"></span></span><b>${show(n)}</b></button>`).join('');
+ $('more').textContent=showAll?'Show recent weeks only':'Show all '+all.length+' weeks';
+}
+function renderMine(){
+ $('mine').innerHTML=S.custom.length?S.custom.map(c=>`<div class="mine"><span>${esc(c.name)} <small style="color:var(--mute)">${CATS[c.cat]?.[0]||''}</small></span><button type="button" data-delc="${esc(c.id)}">Remove</button></div>`).join(''):'<p class="empty" style="font-size:14px;padding-bottom:10px">Plants you add that aren\'t on the list will appear here.</p>';
+}
+function renderBrowse(){
+ const by={};for(const p of ALL)(by[p.cat]=by[p.cat]||[]).push(p);
+ $('browse').innerHTML=Object.keys(CATS).filter(c=>by[c]).map(c=>`<div class="grp"><h3>${CATS[c][0]} · ${by[c].length}</h3><p style="margin:0;font-size:14px">${by[c].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>esc(p.name)+(p.aka.length?` <span style="color:var(--mute)">(${esc(p.aka.join(', '))})</span>`:'')).join(' · ')}</p></div>`).join('');
+}
+
+/* ---------- Suggestions ---------- */
+let hits=[],sel=0;
+function suggest(){
+ const q=$('q').value;hits=search(q);sel=0;$('ask').style.display='none';
+ const u=uniq(wk);
+ if(!q.trim()||!hits.length){$('sug').style.display='none';return}
+ $('sug').innerHTML=hits.map((h,i)=>`<button type="button" role="option" class="${i===0?'on':''}" data-i="${i}"><span>${esc(h.p.name)}${h.alt?` <small>(${esc(h.alt)})</small>`:''}</span><small class="${u.has(h.p.id)?'have':''}">${u.has(h.p.id)?'✓ this week':CATS[h.p.cat][0]}</small></button>`).join('');
+ $('sug').style.display='block';
+}
+function hideSug(){$('sug').style.display='none'}
+
+/* ---------- Actions ---------- */
+function addPlant(id){
+ const p=BYID[id];if(!p)return;
+ const week=W(wk),had=uniq(wk).has(id);
+ if(week.items.some(it=>it.p===id&&it.d===day)){toast(p.name+' already logged for '+DAYS[day]);clear();return}
+ const it={p:id,d:day,t:Date.now()};
+ saveWeek(wk,{items:[...week.items,it]});
+ lastUndo={w:wk,t:it.t};
+ toast(had?p.name+' logged again (no extra point)':'+'+(S.quarter&&p.cat==='h'?'¼':'1')+' '+p.name,true);
+ clear();
+}
+function clear(){$('q').value='';hideSug();$('ask').style.display='none';$('q').focus()}
+function submit(){
+ const q=$('q').value.trim();if(!q)return;
+ const h=hits.length?hits:search(q);
+ if(h.length&&h[0].s<4){addPlant(h[sel]?.p.id||h[0].p.id);return}
+ hideSug();
+ const a=$('ask');a.style.display='block';
+ const sugg=h.slice(0,3);
+ a.innerHTML=(sugg.length?`<p><b>“${esc(q)}”</b> isn't on the list. Did you mean:</p><div class="row" style="margin-bottom:12px">${sugg.map(x=>`<button class="btn" type="button" data-add="${esc(x.p.id)}">${esc(x.p.name)}</button>`).join('')}</div><p>Or add it as a new plant:</p>`:`<p><b>“${esc(q)}”</b> isn't on the list yet. Add it as a new plant?</p>`)+
+ `<div class="row"><select id="newCat" aria-label="Type of plant">${Object.keys(CATS).map(c=>`<option value="${c}">${CATS[c][0]}</option>`).join('')}</select><button class="btn alt" type="button" id="newAdd">Add new plant</button></div>`;
+}
+function addCustom(){
+ const name=$('q').value.trim().replace(/\s+/g,' ');if(!name)return;
+ const nice=name[0].toUpperCase()+name.slice(1);let id='my-'+slug(name);
+ if(!BYID[id]){S.custom=[...S.custom,{id,name:nice,cat:$('newCat').value,aka:[]}];saveSettings();buildIndex();renderBrowse()}
+ addPlant(id);
+}
+let tt;function toast(t,undo){$('toastTxt').textContent=t;$('undo').style.display=undo?'':'none';$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',4000)}
+
+/* ---------- Storage: on this phone ---------- */
+const LS='plantpoints-v1';
+function local(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){$('sync').textContent='Couldn\'t save on this phone: storage is full or blocked.'}}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){Object.assign(S,d)}}catch(e){}}
+function saveWeek(w,data){S.weeks={...S.weeks,[w]:data};local();render()}
+function saveSettings(){local();render()}
+async function connect(){
+ let ok=false;try{ok=await navigator.storage?.persist?.()}catch(e){}
+ $('sync').textContent='Saved on this phone'+(ok?' (protected from automatic clearing)':'')+'. Download a backup file now and then to keep it safe.';
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+/* ---------- Events ---------- */
+$('q').addEventListener('input',suggest);
+$('q').addEventListener('keydown',e=>{
+ if($('sug').style.display!=='block')return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:hits.length-1))%hits.length;[...$('sug').children].forEach((b,i)=>b.classList.toggle('on',i===sel))}
+ if(e.key==='Escape')hideSug();
+});
+$('form').addEventListener('submit',e=>{e.preventDefault();submit()});
+$('sug').addEventListener('pointerdown',e=>e.preventDefault());
+$('sug').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)addPlant(hits[+b.dataset.i].p.id)});
+$('q').addEventListener('blur',()=>setTimeout(hideSug,150));
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.add)addPlant(t.dataset.add);
+ else if(t.id==='newAdd')addCustom();
+ else if(t.dataset.d){day=+t.dataset.d;render()}
+ else if(t.dataset.rm){const id=t.dataset.rm,old=W(wk).items;saveWeek(wk,{items:old.filter(it=>it.p!==id)});lastUndo={w:wk,restore:old};toast('Removed '+(BYID[id]?.name||id),true)}
+ else if(t.dataset.wk){wk=t.dataset.wk;day=wk===thisWeek()?todayIdx():6;render();scrollTo({top:0,behavior:'smooth'})}
+ else if(t.dataset.delc){S.custom=S.custom.filter(c=>c.id!==t.dataset.delc);saveSettings();buildIndex();renderBrowse();render()}
+});
+$('undo').addEventListener('click',()=>{if(!lastUndo)return;const u=lastUndo;lastUndo=null;saveWeek(u.w,{items:u.restore||W(u.w).items.filter(it=>it.t!==u.t)});$('toast').style.display='none'});
+$('prev').addEventListener('click',()=>{wk=addDays(wk,-7);day=6;render()});
+$('next').addEventListener('click',()=>{wk=addDays(wk,7);day=wk===thisWeek()?todayIdx():6;render()});
+$('more').addEventListener('click',()=>{showAll=!showAll;renderHist()});
+$('target').addEventListener('change',e=>{const v=Math.max(1,Math.min(99,+e.target.value||30));S.target=v;saveSettings()});
+$('quarter').addEventListener('change',e=>{S.quarter=e.target.checked;saveSettings()});
+document.querySelectorAll('details')[3].addEventListener('toggle',e=>{if(e.target.open)$('backup').value=JSON.stringify({target:S.target,quarter:S.quarter,custom:S.custom,weeks:S.weeks})});
+$('copyB').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('backup').value);toast('Backup copied')}catch(e){$('backup').select();toast('Select all and copy')}});
+$('restoreB').addEventListener('click',()=>{try{const d=JSON.parse($('backup').value);if(!d||typeof d.weeks!=='object')throw 0;S.target=d.target||30;S.quarter=!!d.quarter;S.custom=d.custom||[];buildIndex();for(const w in d.weeks)saveWeek(w,{items:d.weeks[w].items||[]});saveSettings();renderBrowse();toast('Backup restored')}catch(e){toast('That doesn\'t look like a backup')}});
+
+const dump=()=>JSON.stringify({target:S.target,quarter:S.quarter,custom:S.custom,weeks:S.weeks});
+$('dlB').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));a.download='plant-points-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove()});
+$('fileB').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('backup').value=await f.text();$('restoreB').click();e.target.value=''});
+/* ---------- Start ---------- */
+HISTMAP=Object.fromEntries(HIST);
+loadLocal();buildIndex();wk=thisWeek();day=todayIdx();render();renderBrowse();connect();
+}
+</script>
+</body>
+</html>
